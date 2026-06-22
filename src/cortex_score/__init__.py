@@ -58,6 +58,8 @@ from cortex_score.schemas import (
     NormalizationMeta,
     PredictionBundle,
     ProvenanceMeta,
+    SchaeferDetail,
+    SchaeferParcelScore,
     ScoreResult,
     SegmentMeta,
     TimingMeta,
@@ -87,6 +89,8 @@ __all__ = [  # noqa: RUF022
     "NormalizationMeta",
     "ProvenanceMeta",
     "SegmentMeta",
+    "SchaeferDetail",
+    "SchaeferParcelScore",
     # Exceptions
     "CortexScoreError",
     "MissingOptionalDependencyError",

@@ -20,6 +20,8 @@ from cortex_score.schemas import (
     NormalizationMeta,
     PredictionBundle,
     ProvenanceMeta,
+    SchaeferDetail,
+    SchaeferParcelScore,
     ScoreResult,
     SegmentMeta,
     TimingMeta,
@@ -254,7 +256,66 @@ def test_license_restriction_roundtrip() -> None:
 def test_schema_version_is_stable() -> None:
     """If you bump SCHEMA_VERSION the diff lights up here so it never
     slips in silently."""
-    assert SCHEMA_VERSION == "1.0"
+    assert SCHEMA_VERSION == "1.1"
+
+
+def _parcel(parcel_id: int = 0, yeo_index: int = 0) -> SchaeferParcelScore:
+    return SchaeferParcelScore(
+        parcel_id=parcel_id,
+        label="17Networks_LH_VisCent_ExStr_1",
+        yeo_index=yeo_index,
+        yeo_label="VisCent",
+        mean_energy=0.5,
+        peak_energy=1.2,
+        temporal_volatility=0.3,
+    )
+
+
+def test_schaefer_detail_parcel_count_must_match() -> None:
+    with pytest.raises(ValidationError, match="does not match"):
+        SchaeferDetail(atlas_version="x", n_parcels=2, parcels=(_parcel(),))
+
+
+def test_schaefer_detail_roundtrip() -> None:
+    detail = SchaeferDetail(
+        atlas_version="schaefer2018-400-yeo17-fsaverage5",
+        n_parcels=2,
+        parcels=(_parcel(0, 0), _parcel(1, 16)),
+    )
+    rebuilt = SchaeferDetail.model_validate_json(detail.model_dump_json())
+    assert rebuilt == detail
+
+
+def test_schaefer_parcel_rejects_out_of_range_yeo_index() -> None:
+    with pytest.raises(ValidationError):
+        _parcel(yeo_index=17)  # Yeo ids are 0..16
+
+
+def test_schaefer_parcel_rejects_negative_energy() -> None:
+    with pytest.raises(ValidationError):
+        SchaeferParcelScore(
+            parcel_id=0,
+            label="x",
+            yeo_index=0,
+            yeo_label="VisCent",
+            mean_energy=-0.1,
+            peak_energy=1.0,
+            temporal_volatility=0.0,
+        )
+
+
+def test_score_result_schaefer_defaults_to_none() -> None:
+    result = ScoreResult(
+        result_id="",
+        created_at=_dt.datetime(2026, 1, 1, tzinfo=_dt.UTC),
+        input=InputMeta(),
+        timing=TimingMeta(tr_seconds=1.0, hrf_lag_seconds=5.0, n_segments=1),
+        normalization=NormalizationMeta(epsilon=1e-6),
+        atlas=_atlas(),
+        provenance=build_provenance(model_id="x", model_revision="y", runner="external"),
+        networks=tuple(_net(i, 1) for i in ("visual", "language", "faces", "attention", "motion")),
+    )
+    assert result.schaefer is None
 
 
 def test_provenance_records_python_version() -> None:

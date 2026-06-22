@@ -56,7 +56,8 @@ def aggregate_to_rois(
         raise ValueError(msg)
 
     valid = vertex_to_roi >= 0
-    valid_ids = vertex_to_roi[valid]
+    valid_idx = np.flatnonzero(valid)
+    valid_ids = vertex_to_roi[valid_idx]
     if valid_ids.size > 0 and (valid_ids.min() < 0 or valid_ids.max() >= n_rois):
         msg = (
             f"vertex_to_roi contains id outside [0, {n_rois}); "
@@ -66,32 +67,25 @@ def aggregate_to_rois(
 
     t = preds.shape[0]
     out = np.zeros((t, n_rois), dtype=np.float32)
+    if valid_idx.size == 0:
+        return out
 
+    # Group columns by ROI once (stable argsort), then take the float32
+    # mean of each contiguous block. This replaces the previous
+    # O(n_rois x V) "vertex_to_roi == roi_id" boolean scan (one full-array
+    # comparison per ROI) — meaningful when n_rois is large (Schaefer-400).
+    # A stable sort over already-increasing column indices keeps each ROI's
+    # columns in their original order, so ``preds[:, cols].mean(...)`` is
+    # bit-identical to the old ``preds[:, mask].mean(...)`` (see
+    # test_aggregate_grouped_matches_reference_loop). Medial-wall ``-1``
+    # vertices are excluded (not in valid_idx); empty ROIs stay ``0.0``.
+    order = np.argsort(valid_ids, kind="stable")
+    sorted_cols = valid_idx[order]
+    sorted_ids = valid_ids[order]
+    bounds = np.searchsorted(sorted_ids, np.arange(n_rois + 1))
     for roi_id in range(n_rois):
-        mask = vertex_to_roi == roi_id
-        if not mask.any():
-            continue
-        out[:, roi_id] = preds[:, mask].mean(axis=1, dtype=np.float32)
+        lo, hi = int(bounds[roi_id]), int(bounds[roi_id + 1])
+        if hi > lo:
+            out[:, roi_id] = preds[:, sorted_cols[lo:hi]].mean(axis=1, dtype=np.float32)
 
     return out
-
-
-def remap_atlas(
-    roi_preds: npt.NDArray[np.float32],
-    roi_to_network: npt.NDArray[np.int64],
-    n_networks: int,
-) -> npt.NDArray[np.float32]:
-    """Aggregate fine-grained ROI predictions to a coarser network atlas.
-
-    Used to project Schaefer-400 -> Yeo-17. Same averaging semantics as
-    ``aggregate_to_rois``: each network is the mean of its member ROIs.
-
-    Args:
-        roi_preds: shape ``(T, R_fine)``, float32.
-        roi_to_network: shape ``(R_fine,)``, int64. Network id per ROI.
-        n_networks: number of target networks.
-
-    Returns:
-        shape ``(T, n_networks)``, float32.
-    """
-    return aggregate_to_rois(roi_preds, roi_to_network, n_networks)

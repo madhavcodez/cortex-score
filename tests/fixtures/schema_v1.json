@@ -314,7 +314,7 @@
           "type": "string"
         },
         "schema_version": {
-          "default": "1.0",
+          "default": "1.1",
           "title": "Schema Version",
           "type": "string"
         },
@@ -408,6 +408,95 @@
       "title": "ProvenanceMeta",
       "type": "object"
     },
+    "SchaeferDetail": {
+      "additionalProperties": false,
+      "description": "Opt-in per-Schaefer-400-parcel breakdown attached to a ``ScoreResult``.\n\nThis is the only consumer of the bundled Schaefer-400 vertex map, the\nSchaefer-400 -> Yeo-17 mapping, and ``processing.metrics`` \u2014 it\nlegitimizes shipping all three. The default output does not populate it\n(``ScoreResult.schaefer is None``).",
+      "properties": {
+        "atlas_version": {
+          "description": "Bundled atlas identifier these parcels came from.",
+          "title": "Atlas Version",
+          "type": "string"
+        },
+        "n_parcels": {
+          "description": "Number of Schaefer parcels.",
+          "minimum": 1,
+          "title": "N Parcels",
+          "type": "integer"
+        },
+        "parcels": {
+          "items": {
+            "$ref": "#/$defs/SchaeferParcelScore"
+          },
+          "title": "Parcels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "atlas_version",
+        "n_parcels",
+        "parcels"
+      ],
+      "title": "SchaeferDetail",
+      "type": "object"
+    },
+    "SchaeferParcelScore": {
+      "additionalProperties": false,
+      "description": "Per-parcel metrics for one Schaefer-400 ROI (opt-in detail).\n\nPopulated only when ``ScoreConfig(include_schaefer_parcels=True)``.\nEach parcel carries its parent Yeo-17 network (``yeo_index`` /\n``yeo_label``) so the fine-grained output stays auditable against the\nsame 5-network rollup that drives the default result. Energies are\nunit-less because the input is z-scored within the clip; like the\nnetwork rollup they are meaningful only relative to the same clip.",
+      "properties": {
+        "parcel_id": {
+          "description": "Schaefer-400 parcel id (0-based).",
+          "minimum": 0,
+          "title": "Parcel Id",
+          "type": "integer"
+        },
+        "label": {
+          "description": "Schaefer parcel label (e.g. '17Networks_LH_VisCent_ExStr_1').",
+          "title": "Label",
+          "type": "string"
+        },
+        "yeo_index": {
+          "description": "Parent Yeo-17 network id (0-based).",
+          "maximum": 16,
+          "minimum": 0,
+          "title": "Yeo Index",
+          "type": "integer"
+        },
+        "yeo_label": {
+          "description": "Parent Yeo-17 network label (e.g. 'VisCent').",
+          "title": "Yeo Label",
+          "type": "string"
+        },
+        "mean_energy": {
+          "description": "mean_t(|z|) for this parcel.",
+          "minimum": 0,
+          "title": "Mean Energy",
+          "type": "number"
+        },
+        "peak_energy": {
+          "description": "max_t(|z|) for this parcel.",
+          "minimum": 0,
+          "title": "Peak Energy",
+          "type": "number"
+        },
+        "temporal_volatility": {
+          "description": "std_t(diff(z)) for this parcel; 0 when T < 2.",
+          "minimum": 0,
+          "title": "Temporal Volatility",
+          "type": "number"
+        }
+      },
+      "required": [
+        "parcel_id",
+        "label",
+        "yeo_index",
+        "yeo_label",
+        "mean_energy",
+        "peak_energy",
+        "temporal_volatility"
+      ],
+      "title": "SchaeferParcelScore",
+      "type": "object"
+    },
     "ScoreWarning": {
       "additionalProperties": false,
       "description": "One warning emitted during scoring (preprocessing, validation, etc.).",
@@ -474,7 +563,7 @@
   "description": "Top-level result \u2014 the JSON contract of cortex-score.\n\nFields are intentionally verbose: this artifact may be archived,\naudited, cited, or fed into another model years from now, so being\nself-describing matters more than being terse.",
   "properties": {
     "schema_version": {
-      "default": "1.0",
+      "default": "1.1",
       "title": "Schema Version",
       "type": "string"
     },
@@ -541,6 +630,17 @@
       },
       "title": "Networks",
       "type": "array"
+    },
+    "schaefer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SchaeferDetail"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

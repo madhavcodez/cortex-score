@@ -26,8 +26,10 @@ import numpy as np
 import numpy.typing as npt
 
 from cortex_score.atlas import (
+    AtlasAssets,
     load_manifest,
     load_schaefer400,
+    load_schaefer400_to_yeo17,
     load_yeo17,
 )
 from cortex_score.cache import CacheStore, prediction_cache_key, score_cache_key
@@ -44,6 +46,7 @@ from cortex_score.processing.aggregate import aggregate_to_rois
 from cortex_score.processing.metrics import METRICS_VERSION
 from cortex_score.processing.networks import build_network_summary
 from cortex_score.processing.normalize import DEFAULT_EPS, zscore_within_atlas
+from cortex_score.processing.schaefer import build_schaefer_summary
 from cortex_score.processing.validate import (
     coerce_float32,
     validate_predictions_against_mesh,
@@ -58,6 +61,8 @@ from cortex_score.schemas import (
     NormalizationMeta,
     NormalizationScope,
     PredictionBundle,
+    SchaeferDetail,
+    SchaeferParcelScore,
     ScoreResult,
     ScoreWarning,
     SegmentMeta,
@@ -107,6 +112,11 @@ class ScoreConfig:
         cache_dir: override the cache root for this call. ``None`` uses the
             cross-platform default (``CORTEX_SCORE_CACHE_DIR`` env var or
             the platform cache dir).
+        include_schaefer_parcels: when True, also compute the opt-in
+            per-Schaefer-400-parcel detail (``ScoreResult.schaefer``). The
+            default 5-network output is unchanged; this only adds the
+            ``schaefer`` sub-object. It is part of the score-cache key, so
+            toggling it invalidates a cached score.
     """
 
     normalization_scope: NormalizationScope = "within_video"
@@ -117,6 +127,7 @@ class ScoreConfig:
     use_cache: bool = True
     refresh: bool = False
     cache_dir: Path | None = None
+    include_schaefer_parcels: bool = False
 
 
 def score_from_prediction_bundle(
@@ -193,6 +204,7 @@ def score_from_prediction_bundle(
             "scope": config.normalization_scope,
             "epsilon": config.epsilon,
             "reference_id": config.reference_id,
+            "include_schaefer_parcels": config.include_schaefer_parcels,
         },
     )
     score_key = score_cache_key(score_key_inputs)
@@ -233,6 +245,12 @@ def score_from_prediction_bundle(
             group_definition_sha256=network_groups_sha,
         )
         for s in summaries
+    )
+
+    schaefer_detail = (
+        _build_schaefer_detail(preds, schaefer, yeo, config.epsilon, manifest.atlas_version)
+        if config.include_schaefer_parcels
+        else None
     )
 
     timing = TimingMeta(
@@ -283,6 +301,7 @@ def score_from_prediction_bundle(
         license_restrictions=license_restrictions,
         warnings=config.warnings,
         networks=networks,
+        schaefer=schaefer_detail,
     )
     final = draft.model_copy(update={"result_id": compute_result_id(draft)})
 
@@ -307,6 +326,35 @@ def _rehydrate_cached_score(cached_json: str, input_meta: InputMeta) -> ScoreRes
         return result
     restamped = result.model_copy(update={"input": input_meta})
     return restamped.model_copy(update={"result_id": compute_result_id(restamped)})
+
+
+def _build_schaefer_detail(
+    preds: npt.NDArray[np.float32],
+    schaefer: AtlasAssets,
+    yeo: AtlasAssets,
+    epsilon: float,
+    atlas_version: str,
+) -> SchaeferDetail:
+    """Compute the opt-in per-Schaefer-400-parcel detail.
+
+    Aggregates vertices to the 400 Schaefer parcels (same averaging as the
+    Yeo path), z-scores within the clip, runs ``processing.metrics``, and
+    tags each parcel with its parent Yeo-17 network via the bundled
+    Schaefer-400 -> Yeo-17 mapping.
+    """
+    schaefer_preds = aggregate_to_rois(preds, schaefer.vertex_to_parcel, schaefer.n_parcels)
+    z_schaefer = zscore_within_atlas(schaefer_preds, eps=epsilon)
+    parcels = build_schaefer_summary(
+        z_schaefer,
+        schaefer_labels=schaefer.parcel_labels,
+        schaefer_to_yeo=load_schaefer400_to_yeo17(),
+        yeo_labels=yeo.parcel_labels,
+    )
+    return SchaeferDetail(
+        atlas_version=atlas_version,
+        n_parcels=schaefer.n_parcels,
+        parcels=tuple(SchaeferParcelScore(**p) for p in parcels),
+    )
 
 
 def score_from_predictions(

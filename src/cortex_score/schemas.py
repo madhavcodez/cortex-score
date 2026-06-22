@@ -45,8 +45,17 @@ from cortex_score.processing.networks import NetworkId
 # but the destination IS a constant; the alias is intentional.
 from cortex_score.version import __version__ as _CORTEX_SCORE_VERSION  # noqa: N812
 
-SCHEMA_VERSION: str = "1.0"
-"""Top-level schema version. Bump on any breaking JSON contract change."""
+SCHEMA_VERSION: str = "1.1"
+"""Top-level schema version. Bump on any breaking JSON contract change.
+
+1.1 (additive): adds the optional ``ScoreResult.schaefer`` sub-object
+(per-Schaefer-400-parcel metrics, populated only when
+``ScoreConfig(include_schaefer_parcels=True)``). The default 5-network
+``networks`` output is numerically unchanged; the only deltas in a default
+result are this ``schaefer`` field (``null``) and the bumped version
+string. Consumers pinned to 1.0 keep parsing because every 1.0 field is
+unchanged and the new field is nullable.
+"""
 
 SERIALIZATION_VERSION: str = "1.0"
 """Bumped when the on-the-wire encoding changes (compact mode, int16
@@ -376,6 +385,52 @@ class NetworkScore(_StrictModel):
         return self
 
 
+class SchaeferParcelScore(_StrictModel):
+    """Per-parcel metrics for one Schaefer-400 ROI (opt-in detail).
+
+    Populated only when ``ScoreConfig(include_schaefer_parcels=True)``.
+    Each parcel carries its parent Yeo-17 network (``yeo_index`` /
+    ``yeo_label``) so the fine-grained output stays auditable against the
+    same 5-network rollup that drives the default result. Energies are
+    unit-less because the input is z-scored within the clip; like the
+    network rollup they are meaningful only relative to the same clip.
+    """
+
+    parcel_id: int = Field(ge=0, description="Schaefer-400 parcel id (0-based).")
+    label: str = Field(description="Schaefer parcel label (e.g. '17Networks_LH_VisCent_ExStr_1').")
+    yeo_index: int = Field(ge=0, le=16, description="Parent Yeo-17 network id (0-based).")
+    yeo_label: str = Field(description="Parent Yeo-17 network label (e.g. 'VisCent').")
+    mean_energy: float = Field(ge=0, description="mean_t(|z|) for this parcel.")
+    peak_energy: float = Field(ge=0, description="max_t(|z|) for this parcel.")
+    temporal_volatility: float = Field(
+        ge=0, description="std_t(diff(z)) for this parcel; 0 when T < 2."
+    )
+
+
+class SchaeferDetail(_StrictModel):
+    """Opt-in per-Schaefer-400-parcel breakdown attached to a ``ScoreResult``.
+
+    This is the only consumer of the bundled Schaefer-400 vertex map, the
+    Schaefer-400 -> Yeo-17 mapping, and ``processing.metrics`` — it
+    legitimizes shipping all three. The default output does not populate it
+    (``ScoreResult.schaefer is None``).
+    """
+
+    atlas_version: str = Field(description="Bundled atlas identifier these parcels came from.")
+    n_parcels: int = Field(ge=1, description="Number of Schaefer parcels.")
+    parcels: tuple[SchaeferParcelScore, ...]
+
+    @model_validator(mode="after")
+    def _parcel_count_matches(self) -> SchaeferDetail:
+        if len(self.parcels) != self.n_parcels:
+            msg = (
+                f"SchaeferDetail.n_parcels={self.n_parcels} does not match "
+                f"len(parcels)={len(self.parcels)}"
+            )
+            raise ValueError(msg)
+        return self
+
+
 class ScoreResult(_StrictModel):
     """Top-level result — the JSON contract of cortex-score.
 
@@ -411,6 +466,11 @@ class ScoreResult(_StrictModel):
     warnings: tuple[ScoreWarning, ...] = ()
 
     networks: tuple[NetworkScore, ...]
+
+    # Opt-in per-Schaefer-400-parcel detail. ``None`` (the default) keeps
+    # the result byte-equivalent to the 5-network-only output apart from
+    # this nullable field. Added in SCHEMA_VERSION 1.1.
+    schaefer: SchaeferDetail | None = None
 
     @field_validator("networks")
     @classmethod

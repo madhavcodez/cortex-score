@@ -52,7 +52,7 @@ def test_score_from_predictions_records_provenance() -> None:
     assert result.provenance.model_revision == "test-rev"
     assert result.provenance.cortex_score_version  # non-empty
     assert result.provenance.python_version  # non-empty
-    assert result.provenance.schema_version == "1.0"
+    assert result.provenance.schema_version == "1.1"
 
 
 def test_score_from_predictions_records_atlas_shas() -> None:

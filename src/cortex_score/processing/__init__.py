@@ -6,7 +6,7 @@ no tribev2, no whisperx. Heavy ML deps only enter via runners/.
 
 from __future__ import annotations
 
-from cortex_score.processing.aggregate import aggregate_to_rois, remap_atlas
+from cortex_score.processing.aggregate import aggregate_to_rois
 from cortex_score.processing.metrics import ROIMetrics, compute_roi_metrics
 from cortex_score.processing.networks import (
     NETWORK_GROUPS,
@@ -17,6 +17,7 @@ from cortex_score.processing.networks import (
     yeo_to_network_indices,
 )
 from cortex_score.processing.normalize import zscore_within_atlas
+from cortex_score.processing.schaefer import build_schaefer_summary
 from cortex_score.processing.validate import (
     validate_predictions_against_mesh,
 )
@@ -29,8 +30,8 @@ __all__ = [
     "ROIMetrics",
     "aggregate_to_rois",
     "build_network_summary",
+    "build_schaefer_summary",
     "compute_roi_metrics",
-    "remap_atlas",
     "validate_predictions_against_mesh",
     "yeo_to_network_indices",
     "zscore_within_atlas",
