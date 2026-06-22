@@ -17,4 +17,4 @@ tribev2 @ git+https://github.com/facebookresearch/tribev2.git@34f52344e5ba96660f
 # `uvx whisperx`, but pinning it here keeps the full `score()` path
 # reproducible (and makes a non-uvx environment work too). torch /
 # torchaudio / transformers etc. are declared in the `[gpu-deps]` extra.
-whisperx>=3.1.1
+whisperx>=3.8.6

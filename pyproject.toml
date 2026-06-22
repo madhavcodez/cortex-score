@@ -58,9 +58,9 @@ gpu-deps = [
   # 34f52344e5ba96660fac877393e1954e399d3ef3 (matches
   # facebookresearch/tribev2 main pyproject.toml). TRIBE itself is
   # installed separately from requirements/tribev2-gpu.txt.
-  "torch>=2.5.1,<2.7",
-  "torchvision>=0.20,<0.22",
-  "torchaudio>=2.5.1,<2.7",  # TRIBE's audio (W2V-BERT) forward pass needs it
+  "torch>=2.5.1,<2.13",
+  "torchvision>=0.20,<0.28",
+  "torchaudio>=2.5.1,<2.12",  # TRIBE's audio (W2V-BERT) forward pass needs it
   "transformers>=4.45",
   "huggingface-hub>=0.24",
   "moviepy>=2.2.1",
