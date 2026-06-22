@@ -185,13 +185,19 @@ else:
             None, "--output-dir", help="Directory for per-video JSON (required for batch)."
         ),
         compact: bool = typer.Option(False, "--compact", help="Serialize without indent."),
+        no_cache: bool = typer.Option(
+            False, "--no-cache", help="Disable the prediction/score cache for this run."
+        ),
+        refresh: bool = typer.Option(
+            False, "--refresh", help="Ignore cached entries and recompute (overwrites the cache)."
+        ),
     ) -> None:
         """Full pipeline: video(s) -> ScoreResult JSON."""
         if len(videos) > 1 and output_dir is None:
             _log("multiple inputs require --output-dir")
             raise typer.Exit(code=2)
 
-        config = ScoreConfig()
+        config = ScoreConfig(use_cache=not no_cache, refresh=refresh)
         try:
             for v in videos:
                 result = _score_fn(v, config=config)
@@ -226,6 +232,12 @@ else:
         model_id: str = typer.Option("facebook/tribev2", "--model-id"),
         model_revision: str = typer.Option("unknown", "--model-revision"),
         compact: bool = typer.Option(False, "--compact"),
+        no_cache: bool = typer.Option(
+            False, "--no-cache", help="Disable the score cache for this run."
+        ),
+        refresh: bool = typer.Option(
+            False, "--refresh", help="Ignore cached entries and recompute (overwrites the cache)."
+        ),
     ) -> None:
         """CPU-only postprocessing: .npy -> ScoreResult JSON."""
         try:
@@ -243,6 +255,7 @@ else:
                 model_id=model_id,
                 model_revision=model_revision,
                 source="npy",
+                config=ScoreConfig(use_cache=not no_cache, refresh=refresh),
             )
         except (CortexScoreError, ValueError) as exc:
             # Unsupported --mesh, bad --tr, or a non-2D / non-finite tensor

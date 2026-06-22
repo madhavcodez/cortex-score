@@ -85,6 +85,40 @@ def test_from_predictions_stdout_when_no_output(tmp_path: Path) -> None:
     assert "schema_version" in parsed
 
 
+def test_cache_info_nonzero_after_scoring_run(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`cache info` must report a real, non-zero score count after scoring."""
+    cache_dir = tmp_path / "cache"
+    monkeypatch.setenv("CORTEX_SCORE_CACHE_DIR", str(cache_dir))
+    preds_path = tmp_path / "p.npy"
+    np.save(preds_path, np.random.default_rng(3).standard_normal((4, 20484)).astype(np.float32))
+
+    run = runner.invoke(app, ["from-predictions", str(preds_path), "--model-revision", "cli"])
+    assert run.exit_code == 0, run.output
+
+    info = runner.invoke(app, ["cache", "info"])
+    assert info.exit_code == 0
+    assert json.loads(info.output)["scores_count"] == 1
+
+
+def test_from_predictions_no_cache_flag_writes_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cache_dir = tmp_path / "cache"
+    monkeypatch.setenv("CORTEX_SCORE_CACHE_DIR", str(cache_dir))
+    preds_path = tmp_path / "p.npy"
+    np.save(preds_path, np.random.default_rng(4).standard_normal((4, 20484)).astype(np.float32))
+
+    run = runner.invoke(
+        app, ["from-predictions", str(preds_path), "--model-revision", "cli", "--no-cache"]
+    )
+    assert run.exit_code == 0, run.output
+
+    info = runner.invoke(app, ["cache", "info"])
+    assert json.loads(info.output)["scores_count"] == 0
+
+
 def test_score_requires_output_dir_for_multiple_inputs(tmp_path: Path) -> None:
     v1 = tmp_path / "a.mp4"
     v2 = tmp_path / "b.mp4"

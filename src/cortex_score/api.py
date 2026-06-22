@@ -30,8 +30,18 @@ from cortex_score.atlas import (
     load_schaefer400,
     load_yeo17,
 )
+from cortex_score.cache import CacheStore, prediction_cache_key, score_cache_key
+from cortex_score.cache.integration import (
+    bundle_from_cache,
+    bundle_meta,
+    bundle_to_npz_bytes,
+    prediction_inputs_from_bundle,
+    prediction_inputs_from_runner,
+    score_inputs,
+)
 from cortex_score.exceptions import UnsupportedMeshError
 from cortex_score.processing.aggregate import aggregate_to_rois
+from cortex_score.processing.metrics import METRICS_VERSION
 from cortex_score.processing.networks import build_network_summary
 from cortex_score.processing.normalize import DEFAULT_EPS, zscore_within_atlas
 from cortex_score.processing.validate import (
@@ -40,6 +50,8 @@ from cortex_score.processing.validate import (
 )
 from cortex_score.runners.base import PredictionRunner
 from cortex_score.schemas import (
+    SCHEMA_VERSION,
+    SERIALIZATION_VERSION,
     AtlasMeta,
     InputMeta,
     NetworkScore,
@@ -56,6 +68,7 @@ from cortex_score.schemas import (
     default_tribev2_license_restrictions,
     utc_now,
 )
+from cortex_score.version import __version__ as _CORTEX_SCORE_VERSION  # noqa: N812
 
 _PredictionSource = Literal["tribev2", "npy", "remote", "unknown"]
 
@@ -84,6 +97,16 @@ class ScoreConfig:
             recorded in ``input.filename`` regardless.
         warnings: caller-supplied warnings to merge into
             ``ScoreResult.warnings``.
+        use_cache: when True (default), read/write the two-tier on-disk
+            cache. ``score()`` reuses a cached TRIBE forward pass on the
+            same video (prediction cache) and a cached ``ScoreResult`` on
+            identical scoring inputs (score cache); the CPU-only paths use
+            the score cache only.
+        refresh: when True, ignore any cached entry and recompute,
+            overwriting the cache. Implies a write but not a read.
+        cache_dir: override the cache root for this call. ``None`` uses the
+            cross-platform default (``CORTEX_SCORE_CACHE_DIR`` env var or
+            the platform cache dir).
     """
 
     normalization_scope: NormalizationScope = "within_video"
@@ -91,6 +114,9 @@ class ScoreConfig:
     epsilon: float = DEFAULT_EPS
     include_absolute_path: bool = False
     warnings: tuple[ScoreWarning, ...] = field(default_factory=tuple)
+    use_cache: bool = True
+    refresh: bool = False
+    cache_dir: Path | None = None
 
 
 def score_from_prediction_bundle(
@@ -98,6 +124,7 @@ def score_from_prediction_bundle(
     *,
     config: ScoreConfig | None = None,
     input_meta: InputMeta | None = None,
+    _prediction_key: str | None = None,
 ) -> ScoreResult:
     """Score a validated ``PredictionBundle``.
 
@@ -112,6 +139,11 @@ def score_from_prediction_bundle(
         input_meta: optional ``InputMeta`` to embed in the result. If
             None, an empty ``InputMeta`` is used (matches direct
             "I have predictions, I don't have the source file" case).
+        _prediction_key: internal. When ``score()`` has already derived a
+            video-content prediction-cache key, it threads it through so
+            the score cache stays consistent with the prediction cache.
+            Left ``None`` on the direct CPU path, where the key is derived
+            from the prediction tensor itself.
 
     Returns:
         A ``ScoreResult`` ready to serialize to JSON.
@@ -133,13 +165,49 @@ def score_from_prediction_bundle(
         expected_n_vertices=schaefer.vertex_to_parcel.shape[0],
     )
 
+    network_groups_sha = manifest.file_shas["network_groups.json"]
+
+    # ---- score-cache lookup ------------------------------------------
+    # Identical scoring inputs (predictions + atlas + config + version
+    # pins) return the previously computed ScoreResult verbatim. The
+    # presentation-only InputMeta is re-stamped per call so two callers
+    # who differ only in include_absolute_path don't collide.
+    store = CacheStore(root=config.cache_dir) if config.use_cache else None
+    pred_key = (
+        _prediction_key
+        if _prediction_key is not None
+        else prediction_cache_key(
+            prediction_inputs_from_bundle(bundle, runner_name=_runner_class_path(bundle.source))
+        )
+    )
+    score_key_inputs = score_inputs(
+        prediction_key=pred_key,
+        cortex_score_version=_CORTEX_SCORE_VERSION,
+        schema_version=SCHEMA_VERSION,
+        atlas_sha256=schaefer.sha256,
+        yeo_atlas_sha256=yeo.sha256,
+        network_groups_sha256=network_groups_sha,
+        metrics_version=METRICS_VERSION,
+        serialization_version=SERIALIZATION_VERSION,
+        score_config={
+            "scope": config.normalization_scope,
+            "epsilon": config.epsilon,
+            "reference_id": config.reference_id,
+        },
+    )
+    score_key = score_cache_key(score_key_inputs)
+    if store is not None and not config.refresh:
+        cached = store.get_score_json(score_key)
+        if cached is not None:
+            return _rehydrate_cached_score(cached, input_meta)
+
     preds = coerce_float32(bundle.vertex_predictions)
 
-    # v0.1 only emits the 5-network rollup, which is computed from
-    # Yeo-17. Schaefer-400 is still loaded and its SHA is recorded in
-    # the result's provenance (atlas.atlas_sha256) so the bundled atlas
-    # set is fully fingerprinted, but per-ROI Schaefer-400 metrics are
-    # deferred to a future v0.2 (would need a new JSON sub-schema).
+    # The default output is the 5-network rollup, computed from Yeo-17.
+    # Schaefer-400 is still loaded and its SHA recorded in the result's
+    # provenance (atlas.atlas_sha256) so the bundled atlas set is fully
+    # fingerprinted; opt-in per-parcel Schaefer-400 metrics layer on top
+    # without changing this default path.
     yeo_preds = aggregate_to_rois(
         preds,
         yeo.vertex_to_parcel,
@@ -150,7 +218,6 @@ def score_from_prediction_bundle(
 
     summaries = build_network_summary(z_yeo)
 
-    network_groups_sha = manifest.file_shas["network_groups.json"]
     networks = tuple(
         NetworkScore(
             id=s["id"],
@@ -217,7 +284,29 @@ def score_from_prediction_bundle(
         warnings=config.warnings,
         networks=networks,
     )
-    return draft.model_copy(update={"result_id": compute_result_id(draft)})
+    final = draft.model_copy(update={"result_id": compute_result_id(draft)})
+
+    if store is not None:
+        store.put_score_json(score_key, final.to_json(), inputs=score_key_inputs.to_dict())
+    return final
+
+
+def _rehydrate_cached_score(cached_json: str, input_meta: InputMeta) -> ScoreResult:
+    """Return a cached ``ScoreResult``, re-stamping the per-call InputMeta.
+
+    The score cache key intentionally excludes presentation-only fields
+    (``input.filename`` / ``absolute_path``): two callers scoring the same
+    bytes with different ``include_absolute_path`` settings share one
+    cached computation. When the cached InputMeta already matches this
+    call, the result is returned byte-identical (proving the hit). When it
+    differs, only the InputMeta is swapped and the audit ``result_id`` is
+    recomputed so it still verifies from the JSON alone.
+    """
+    result = ScoreResult.model_validate_json(cached_json)
+    if result.input == input_meta:
+        return result
+    restamped = result.model_copy(update={"input": input_meta})
+    return restamped.model_copy(update={"result_id": compute_result_id(restamped)})
 
 
 def score_from_predictions(
@@ -331,11 +420,37 @@ def score(
     if runner is None:
         runner = _load_default_runner()
     _validate_runner(runner)
-
-    bundle = runner.predict_video(path)
     cfg = config or ScoreConfig()
+
+    # ---- prediction-cache lookup -------------------------------------
+    # The expensive part (TRIBE forward pass) is keyed on the video bytes
+    # + runner identity, so a second score() on the same clip reuses the
+    # predictions even across a cortex-score upgrade (the score cache,
+    # which DOES pin the library version, recomputes cheaply on top).
+    store = CacheStore(root=cfg.cache_dir) if cfg.use_cache else None
+    pred_inputs = prediction_inputs_from_runner(runner, input_content_sha256=_sha256_file(path))
+    pred_key = prediction_cache_key(pred_inputs)
+
+    bundle: PredictionBundle | None = None
+    if store is not None and not cfg.refresh:
+        cached_pred = store.get_prediction_bytes(pred_key)
+        if cached_pred is not None:
+            npz_bytes, meta = cached_pred
+            bundle = bundle_from_cache(npz_bytes, meta)
+    if bundle is None:
+        bundle = runner.predict_video(path)
+        if store is not None:
+            store.put_prediction_bytes(
+                pred_key,
+                bundle_to_npz_bytes(bundle),
+                bundle_meta(bundle),
+                inputs=pred_inputs.to_dict(),
+            )
+
     input_meta = _build_input_meta(path, include_absolute_path=cfg.include_absolute_path)
-    return score_from_prediction_bundle(bundle, config=cfg, input_meta=input_meta)
+    return score_from_prediction_bundle(
+        bundle, config=cfg, input_meta=input_meta, _prediction_key=pred_key
+    )
 
 
 # ---------------------------------------------------------------------
