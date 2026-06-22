@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +14,19 @@ from typer.testing import CliRunner
 from cortex_score.cli import app
 
 runner = CliRunner()
+
+
+def test_python_m_cortex_score_runs() -> None:
+    """`python -m cortex_score schema` must work via the __main__ shim."""
+    proc = subprocess.run(
+        [sys.executable, "-m", "cortex_score", "schema"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    parsed = json.loads(proc.stdout)
+    assert "properties" in parsed or "$defs" in parsed
 
 
 def test_help_shows_framing() -> None:

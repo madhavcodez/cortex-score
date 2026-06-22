@@ -36,9 +36,9 @@ import numpy as np
 from cortex_score.exceptions import (
     MissingExternalToolError,
     MissingOptionalDependencyError,
-    PreprocessingWarning,
 )
-from cortex_score.schemas import PredictionBundle, SegmentMeta
+from cortex_score.runners.segments import parse_segments
+from cortex_score.schemas import PredictionBundle
 
 # The TRIBE v2 commit this runner was developed and tested against. Must
 # match the SHA pin in ``requirements/tribev2-gpu.txt``. Bumping one
@@ -179,7 +179,7 @@ class TribeV2Runner:
             msg = f"TRIBE v2 returned non-2D predictions with shape {preds_np.shape}"
             raise RuntimeError(msg)
 
-        segments = _parse_segments(segments_obj)
+        segments = parse_segments(segments_obj)
 
         return PredictionBundle(
             vertex_predictions=preds_np,
@@ -192,87 +192,3 @@ class TribeV2Runner:
             source="tribev2",
             segments=segments,
         )
-
-
-def _parse_segments(segments_obj: object) -> tuple[SegmentMeta, ...]:
-    """Coerce TRIBE's segments object into ``tuple[SegmentMeta, ...]``.
-
-    TRIBE returns a DataFrame-like in current main; we accept anything
-    iterable that yields per-row ``start`` / ``end`` floats so future
-    upstream changes do not break the contract.
-    """
-    if segments_obj is None:
-        return ()
-
-    out: list[SegmentMeta] = []
-
-    # pandas DataFrame path
-    try:
-        import pandas as pd
-
-        if isinstance(segments_obj, pd.DataFrame):
-            cols = {c.lower(): c for c in segments_obj.columns}
-            start_col = cols.get("start") or cols.get("start_s") or cols.get("t_start")
-            end_col = cols.get("end") or cols.get("end_s") or cols.get("t_end")
-            if start_col is None or end_col is None:
-                warnings.warn(
-                    "TRIBE segments DataFrame has unrecognized columns "
-                    f"{list(segments_obj.columns)!r}; segment timing will be "
-                    "absent from the PredictionBundle.",
-                    PreprocessingWarning,
-                    stacklevel=2,
-                )
-                return ()
-            for i, row in segments_obj.reset_index(drop=True).iterrows():
-                out.append(
-                    SegmentMeta(
-                        index=int(i),
-                        start_s=float(row[start_col]),
-                        end_s=float(row[end_col]),
-                    )
-                )
-            return tuple(out)
-    except ImportError:
-        pass
-
-    # Iterable-of-dicts fallback
-    from collections.abc import Iterable
-    from typing import cast
-
-    if not isinstance(segments_obj, Iterable):
-        return ()
-
-    iterable = cast(Iterable[object], segments_obj)
-
-    def _pick(d: dict[str, object], *keys: str, default: float = 0.0) -> float:
-        """Return the first present key's value as a float.
-
-        Uses ``in`` rather than truthiness because a legitimate
-        ``0.0`` second (start of clip) would otherwise be skipped by
-        ``or``-chaining. This was the bug surfaced in pre-v0.1
-        code review.
-        """
-        for key in keys:
-            if key in d:
-                return float(d[key])  # type: ignore[arg-type]
-        return default
-
-    try:
-        for i, item in enumerate(iterable):
-            if isinstance(item, dict):
-                d = cast(dict[str, object], item)
-                start = _pick(d, "start", "start_s", "t_start")
-                end = _pick(d, "end", "end_s", "t_end")
-                out.append(SegmentMeta(index=i, start_s=start, end_s=end))
-        return tuple(out)
-    except TypeError as exc:
-        # Unexpected element type from a future TRIBE change: keep whatever
-        # parsed cleanly and surface the rest rather than silently dropping
-        # all segments with no diagnostic.
-        warnings.warn(
-            f"TRIBE segments object raised {exc!r} during parsing; "
-            f"returning {len(out)} segment(s) parsed before the error.",
-            PreprocessingWarning,
-            stacklevel=2,
-        )
-        return tuple(out)

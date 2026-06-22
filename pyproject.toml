@@ -196,6 +196,7 @@ branch = true
 source = ["cortex_score"]
 omit = [
   "src/cortex_score/runners/tribev2.py",  # GPU-only; exercised by @pytest.mark.gpu
+  "src/cortex_score/__main__.py",  # entry shim; behavior verified via subprocess
 ]
 
 [tool.coverage.report]
