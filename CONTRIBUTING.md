@@ -13,7 +13,7 @@ pip install -e ".[dev,cli]"
 ```
 
 The base install is CPU-only (`numpy + pydantic + platformdirs`). The full
-`score()` path needs the GPU stack — see [`docs/install-gpu.md`](docs/install-gpu.md).
+`score()` path needs the GPU stack - see [`docs/install-gpu.md`](docs/install-gpu.md).
 
 ## The gate (run before opening a PR)
 
@@ -65,6 +65,6 @@ Implement the `PredictionRunner` protocol (`model_id`, `model_revision`,
 Versions are git-tag driven (hatch-vcs). Cutting a release means: move
 `[Unreleased]` notes into a dated section, bump `CITATION.cff`
 `version`/`date-released` to match (a test enforces this), then push a
-`vX.Y.Z` tag — the `release` workflow builds and publishes to PyPI via OIDC
+`vX.Y.Z` tag - the `release` workflow builds and publishes to PyPI via OIDC
 trusted publishing. See [`SECURITY.md`](SECURITY.md) for the supply-chain
 posture.

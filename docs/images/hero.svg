@@ -41,7 +41,7 @@
     <!-- Subtitle -->
     <text x="0" y="140" font-family="'Source Serif Pro', Georgia, serif" font-size="28" font-style="italic" fill="#D1D5DB">Score any video for predicted cortical engagement</text>
     <text x="0" y="178" font-family="'Source Serif Pro', Georgia, serif" font-size="28" font-style="italic" fill="#9CA3AF">across <tspan fill="#5BC0EB" font-weight="600">5</tspan> brain networks.</text>
-    <text x="0" y="200" font-family="'JetBrains Mono', monospace" font-size="11" fill="#6B7280">Not a brain scan — AI predictions, not real-viewer measurements.</text>
+    <text x="0" y="200" font-family="'JetBrains Mono', monospace" font-size="11" fill="#6B7280">Not a brain scan - AI predictions, not real-viewer measurements.</text>
 
     <!-- Description chip -->
     <g transform="translate(0, 210)">
@@ -137,31 +137,31 @@
                  C 8 45, 30 10, 80 5 Z"
               fill="url(#brainShade)" stroke="#2A3550" stroke-width="1.2"/>
 
-        <!-- Visual patch (occipital — bottom of dorsal view) -->
+        <!-- Visual patch (occipital - bottom of dorsal view) -->
         <path d="M 50 175 C 35 195, 70 220, 110 215 C 145 210, 150 185, 130 170 C 105 158, 70 162, 50 175 Z"
               fill="#5BC0EB" opacity="0.85" filter="url(#patchGlow)"/>
         <path d="M 50 175 C 35 195, 70 220, 110 215 C 145 210, 150 185, 130 170 C 105 158, 70 162, 50 175 Z"
               fill="none" stroke="#5BC0EB" stroke-width="1.2"/>
 
-        <!-- Motion patch (motor cortex — top strip) -->
+        <!-- Motion patch (motor cortex - top strip) -->
         <path d="M 60 30 C 110 22, 150 35, 155 60 C 145 75, 100 75, 60 70 C 35 60, 38 38, 60 30 Z"
               fill="#7E5BEF" opacity="0.85" filter="url(#patchGlow)"/>
         <path d="M 60 30 C 110 22, 150 35, 155 60 C 145 75, 100 75, 60 70 C 35 60, 38 38, 60 30 Z"
               fill="none" stroke="#7E5BEF" stroke-width="1.2"/>
 
-        <!-- Attention patch (parietal — upper lateral) -->
+        <!-- Attention patch (parietal - upper lateral) -->
         <path d="M 20 80 C 45 70, 70 75, 75 100 C 75 122, 50 132, 30 125 C 12 115, 10 92, 20 80 Z"
               fill="#9BC53D" opacity="0.85" filter="url(#patchGlow)"/>
         <path d="M 20 80 C 45 70, 70 75, 75 100 C 75 122, 50 132, 30 125 C 12 115, 10 92, 20 80 Z"
               fill="none" stroke="#9BC53D" stroke-width="1.2"/>
 
-        <!-- Language patch (temporal — lateral middle, slightly larger on left for laterality) -->
+        <!-- Language patch (temporal - lateral middle, slightly larger on left for laterality) -->
         <path d="M 110 100 C 145 95, 165 115, 158 138 C 145 158, 110 158, 95 140 C 85 122, 95 105, 110 100 Z"
               fill="#FFB627" opacity="0.85" filter="url(#patchGlow)"/>
         <path d="M 110 100 C 145 95, 165 115, 158 138 C 145 158, 110 158, 95 140 C 85 122, 95 105, 110 100 Z"
               fill="none" stroke="#FFB627" stroke-width="1.2"/>
 
-        <!-- Faces patch (ventral-temporal — small ventral patch) -->
+        <!-- Faces patch (ventral-temporal - small ventral patch) -->
         <ellipse cx="55" cy="148" rx="20" ry="14" fill="#E55D87" opacity="0.85" filter="url(#patchGlow)"/>
         <ellipse cx="55" cy="148" rx="20" ry="14" fill="none" stroke="#E55D87" stroke-width="1.2"/>
       </g>

@@ -47,7 +47,7 @@ pipeline, and opt-in Schaefer-400 detail.
 
 ### Changed
 - `aggregate_to_rois` reimplemented with a stable-argsort grouping instead of
-  an `O(n_rois × V)` per-ROI boolean scan — **bit-identical** output (proven
+  an `O(n_rois × V)` per-ROI boolean scan - **bit-identical** output (proven
   by a property test against the previous loop; the default network scores are
   unchanged) and ~2.5× faster at Schaefer-400 scale.
 - `_parse_segments` extracted from the GPU-only runner into a testable,
@@ -63,7 +63,7 @@ pipeline, and opt-in Schaefer-400 detail.
   honest "Not a brain scan" framing added to the hero/spotlight SVGs.
 
 ### Removed
-- `processing.aggregate.remap_atlas` — it was a one-line alias of
+- `processing.aggregate.remap_atlas` - it was a one-line alias of
   `aggregate_to_rois` used only by its own test; the Schaefer detail needs the
   parcel → network label map, not numeric Schaefer → Yeo aggregation.
 - The unused `[viz]` extra (`nibabel`): the MZ3 overlay writer is pure
@@ -72,7 +72,7 @@ pipeline, and opt-in Schaefer-400 detail.
 
 ## [0.1.0] - 2026-06-10
 
-Initial release preparation. **Note: 0.1.0 was never published to PyPI** —
+Initial release preparation. **Note: 0.1.0 was never published to PyPI** -
 it is recorded here as the development baseline that 0.2.0 builds on. The
 CPU-only postprocessing tier (`score_from_predictions` /
 `score_from_prediction_bundle`) and the `ScoreResult` JSON contract
@@ -88,17 +88,17 @@ CPU-only postprocessing tier (`score_from_predictions` /
     `ScoreResult`, `NetworkScore`, `AtlasMeta`, `ProvenanceMeta`,
     `NormalizationMeta`, `LicenseRestriction`, `ScoreWarning`.
   - Three-tier public API:
-    - `score_from_prediction_bundle(bundle)` — type-safe.
-    - `score_from_predictions(preds, mesh=..., tr_seconds=..., ...)` —
+    - `score_from_prediction_bundle(bundle)` - type-safe.
+    - `score_from_predictions(preds, mesh=..., tr_seconds=..., ...)` -
       ergonomic, requires explicit scientific assumptions.
-    - `score(video_path, runner=None)` — full pipeline.
+    - `score(video_path, runner=None)` - full pipeline.
   - `CortexScorer` class for batch reuse.
   - TRIBE v2 adapter under the `[gpu-deps]` extra (TRIBE itself installed
     from `requirements/tribev2-gpu.txt`, pinned to commit
     `34f52344e5ba96660fac877393e1954e399d3ef3`).
   - Two-tier cache infrastructure (prediction cache + score cache, atomic
     writes, `cache_manifest.json`, invalidation matrix). NOTE: shipped as
-    plumbing only in 0.1.0 — the scoring path did not read or write it yet
+    plumbing only in 0.1.0 - the scoring path did not read or write it yet
     (wired in 0.2.0).
   - Typer CLI under `[cli]` extra: `doctor`, `score`, `from-predictions`,
     `schema`, `cache info`, `cache clear`.

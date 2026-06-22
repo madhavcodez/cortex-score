@@ -40,7 +40,7 @@ named function is what those parcels do.
 |---|---|---|
 | `visual` | `VisCent`, `VisPeri` | The most defensible group: these are the visual networks in Yeo-17. |
 | `motion` | `SomMotA`, `SomMotB` | Somatomotor networks; "motion" is a loose, content-facing label. |
-| `attention` | `DorsAttnA`, `DorsAttnB`, `SalVentAttnA`, `ContA` | A blend of dorsal/ventral attention and a control network — broad, not a single attention system. |
+| `attention` | `DorsAttnA`, `DorsAttnB`, `SalVentAttnA`, `ContA` | A blend of dorsal/ventral attention and a control network - broad, not a single attention system. |
 | `language` | `ContB`, `TempPar` | **Not a standard language network.** Real language localizers (e.g. the Fedorenko language network) are defined differently; this is a proxy built from a control + temporo-parietal parcel. Treat as exploratory. |
 | `faces` | `SalVentAttnB`, `DefaultC` | **Not a face-selective region.** There is no FFA/face-localizer here; this is a social-context proxy from a salience/ventral-attention and a default-mode parcel. Treat as exploratory. |
 
@@ -60,11 +60,11 @@ Finer granularity is not more "real."
 Every result already carries the caveat in-band, so a downstream consumer never
 has to trust out-of-band docs:
 
-- `framing_disclaimer` — the "does not measure real viewer engagement" sentence,
+- `framing_disclaimer` - the "does not measure real viewer engagement" sentence,
   verbatim, in every `ScoreResult`.
-- `network_group_source` — pins the grouping as a versioned product artifact.
-- each `NetworkScore.description` — flags the exploratory groups.
-- `normalization.scope` — makes the within-clip limitation explicit.
+- `network_group_source` - pins the grouping as a versioned product artifact.
+- each `NetworkScore.description` - flags the exploratory groups.
+- `normalization.scope` - makes the within-clip limitation explicit.
 
 We deliberately did **not** add a separate free-text "caveat" field: the
 disclaimer + group source + per-network descriptions already encode this, and a

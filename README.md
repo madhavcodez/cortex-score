@@ -3,8 +3,8 @@
 Score any video for predicted cortical engagement across five brain networks.
 
 `cortex-score` predicts how a video would activate different parts of the brain.
-Drop in any mp4 and get back a JSON breakdown of how strongly five regions —
-**visual, language, faces, attention, motion** — are likely to engage. The
+Drop in any mp4 and get back a JSON breakdown of how strongly five regions -
+**visual, language, faces, attention, motion** - are likely to engage. The
 numbers come from [Meta FAIR's TRIBE v2](https://huggingface.co/facebook/tribev2),
 a model trained on fMRI scans of people watching videos.
 
@@ -20,17 +20,17 @@ JSON output contract is versioned with `SCHEMA_VERSION = "1.1"` (the JSON
 
 - Ranking or filtering a video library by which clips engage which brain regions
 - Building creative tools that need a richer signal than view count or watch time
-- Researching what visual, linguistic, or social content a clip carries — without
+- Researching what visual, linguistic, or social content a clip carries - without
   recording your own fMRI
 - Dropping into AI-video pipelines as a content-understanding step before re-cuts,
   captions, or recommendations
 
 ## Two ways to use it
 
-- **`score("clip.mp4")`** — full pipeline. Runs TRIBE v2 end-to-end on a GPU.
+- **`score("clip.mp4")`** - full pipeline. Runs TRIBE v2 end-to-end on a GPU.
   Requires the `[gpu-deps]` extra plus TRIBE v2 itself (installed separately
   because PyPI rejects Git-URL deps).
-- **`score_from_predictions(preds, ...)`** — CPU-only postprocessing. Hand it a
+- **`score_from_predictions(preds, ...)`** - CPU-only postprocessing. Hand it a
   `(T, 20484)` prediction tensor computed elsewhere; the package aggregates,
   normalizes, and emits the same JSON in milliseconds on a laptop.
 
@@ -44,9 +44,9 @@ flowchart LR
 The vertex predictions are aggregated to the **Yeo-17** parcellation, z-scored
 within the video, and rolled up into the five dashboard networks. (Schaefer-400
 is bundled and SHA-fingerprinted for provenance and powers the opt-in per-parcel
-detail — `ScoreConfig(include_schaefer_parcels=True)` — but is not an aggregation
+detail - `ScoreConfig(include_schaefer_parcels=True)` - but is not an aggregation
 target for the default 5-network output.) Every result carries its own
-provenance — model revision, atlas SHAs, normalization scope, and license
+provenance - model revision, atlas SHAs, normalization scope, and license
 restrictions.
 
 ### Architecture
@@ -198,7 +198,7 @@ cortex-score cache info            # cache root + counts
 
 ### Bring your own encoder
 
-`score()` is encoder-agnostic — implement the `PredictionRunner` protocol and pass
+`score()` is encoder-agnostic - implement the `PredictionRunner` protocol and pass
 your own runner:
 
 ```python
@@ -230,10 +230,10 @@ Every score is a self-describing JSON object. The contract is locked behind
 
 | Field | What it gives you |
 |---|---|
-| `result_id` | SHA-256 of the result's own canonical JSON (with `result_id` blanked) — reproducible from the JSON alone, so it verifies as a stable id for caches, audit logs, dedup |
+| `result_id` | SHA-256 of the result's own canonical JSON (with `result_id` blanked) - reproducible from the JSON alone, so it verifies as a stable id for caches, audit logs, dedup |
 | `provenance.model_revision` | Which TRIBE v2 commit produced the numbers |
 | `atlas.*_sha256` | Fingerprints of the exact Schaefer / Yeo / network-group data used |
-| `normalization.scope` | `within_video` by default — two clips aren't comparable on the same axis unless you opt into a reference distribution |
+| `normalization.scope` | `within_video` by default - two clips aren't comparable on the same axis unless you opt into a reference distribution |
 | `license_restrictions[]` | TRIBE v2 CC-BY-NC-4.0 recorded in-band so downstream code can't lose track of it |
 | `input.filename` / `absolute_path` | Basename only by default; absolute path is opt-in to keep shareable JSON free of local paths |
 
@@ -265,7 +265,7 @@ For a finer breakdown, pass `ScoreConfig(include_schaefer_parcels=True)`. The
 default 5-network output is unchanged; the result gains a `schaefer` object with
 per-parcel `mean_energy`, `peak_energy`, and `temporal_volatility` for all 400
 Schaefer-2018 parcels, each tagged with its parent Yeo-17 network. This is
-exploratory product detail, not canonical localization — the same caveats as the
+exploratory product detail, not canonical localization - the same caveats as the
 5-network rollup apply.
 
 ### Caching
@@ -279,12 +279,12 @@ force a recompute with `refresh=True` / `--refresh`.
 
 ## Network palette
 
-The five-network grouping is **product design, not canonical neuroscience** — its
+The five-network grouping is **product design, not canonical neuroscience** - its
 provenance is recorded as `network_group_source: "cortexia-network-groups-v1"` in
 every result and SHA-fingerprinted in `data/manifest.json`. The hex values are
 embedded in `network_groups.json` and exposed via `NetworkScore.color`. See
 [`docs/interpretation.md`](docs/interpretation.md) for what each group is and
-is **not** — `faces` and `language` are exploratory proxies, not face- or
+is **not** - `faces` and `language` are exploratory proxies, not face- or
 language-localizers.
 
 | Network | Hex | Yeo parcels |
@@ -297,18 +297,18 @@ language-localizers.
 
 ## Tech stack
 
-- **Python 3.11+** — matches TRIBE v2's `requires-python`
-- **Pydantic v2** — frozen models, `extra="forbid"`, free JSON Schema export
-- **hatchling + hatch-vcs** — git-tag-driven versioning
-- **typer** — optional `[cli]` extra; degrades gracefully if not installed
-- **platformdirs** — XDG / `%LOCALAPPDATA%` cache dirs, override via `CORTEX_SCORE_CACHE_DIR`
-- **Bundled atlas** — Schaefer 2018 + Yeo 2011 on fsaverage5, SHA-256 fingerprinted (~349 KB uncompressed; ships in a ~95 KB wheel)
-- **Encoder** — TRIBE v2 @ `34f52344` (Llama 3.2-3B + V-JEPA2 + W2V-BERT), pinned to commit
-- **Tests** — `pytest` + `hypothesis`, 185 tests at ~93% coverage, `ruff` + `mypy --strict` clean
+- **Python 3.11+** - matches TRIBE v2's `requires-python`
+- **Pydantic v2** - frozen models, `extra="forbid"`, free JSON Schema export
+- **hatchling + hatch-vcs** - git-tag-driven versioning
+- **typer** - optional `[cli]` extra; degrades gracefully if not installed
+- **platformdirs** - XDG / `%LOCALAPPDATA%` cache dirs, override via `CORTEX_SCORE_CACHE_DIR`
+- **Bundled atlas** - Schaefer 2018 + Yeo 2011 on fsaverage5, SHA-256 fingerprinted (~349 KB uncompressed; ships in a ~95 KB wheel)
+- **Encoder** - TRIBE v2 @ `34f52344` (Llama 3.2-3B + V-JEPA2 + W2V-BERT), pinned to commit
+- **Tests** - `pytest` + `hypothesis`, 185 tests at ~93% coverage, `ruff` + `mypy --strict` clean
 
 ## Licenses
 
-This repository has **two layers of licensing** — read both before commercial use.
+This repository has **two layers of licensing** - read both before commercial use.
 
 | Layer | License | Applies to |
 |---|---|---|

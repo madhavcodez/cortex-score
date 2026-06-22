@@ -14,7 +14,7 @@
   <text x="40" y="36" font-family="'JetBrains Mono', monospace" font-size="11" fill="#6B7280" letter-spacing="4">SPOTLIGHT  ·  THE OUTPUT CONTRACT</text>
   <text x="40" y="68" font-family="Inter, system-ui, sans-serif" font-size="24" font-weight="700" fill="#F3F4F6">Every score embeds its own audit trail</text>
   <text x="40" y="92" font-family="Inter, system-ui, sans-serif" font-size="14" fill="#9CA3AF">Pydantic v2 JSON · pinned model revision · SHA-256 fingerprints · explicit normalization scope · PII-safe by default.</text>
-  <text x="40" y="110" font-family="'JetBrains Mono', monospace" font-size="11" fill="#6B7280">Not a brain scan — predictions for an average subject, not real-viewer measurements.</text>
+  <text x="40" y="110" font-family="'JetBrains Mono', monospace" font-size="11" fill="#6B7280">Not a brain scan - predictions for an average subject, not real-viewer measurements.</text>
 
   <!-- ============ LEFT: JSON snippet ============ -->
   <g transform="translate(40, 116)" filter="url(#dropShadow)">
@@ -136,7 +136,7 @@
         <circle cx="10" cy="10" r="10" fill="#0A2A1A" stroke="#1A4F2E"/>
         <text x="10" y="14" font-family="'JetBrains Mono', monospace" font-size="11" fill="#34D399" text-anchor="middle">3</text>
         <text x="30" y="9" font-weight="700" fill="#F3F4F6">Explicit normalization scope</text>
-        <text x="30" y="26" font-family="'JetBrains Mono', monospace" font-size="10" fill="#9CA3AF">within_video — not cross-clip</text>
+        <text x="30" y="26" font-family="'JetBrains Mono', monospace" font-size="10" fill="#9CA3AF">within_video - not cross-clip</text>
       </g>
       <!-- Property 4 -->
       <g transform="translate(0, 126)">

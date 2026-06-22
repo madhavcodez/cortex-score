@@ -1,6 +1,6 @@
 # GPU install (full `score()` pipeline)
 
-The base `cortex-score` install is **CPU-only** — it covers
+The base `cortex-score` install is **CPU-only** - it covers
 `score_from_predictions` / `score_from_prediction_bundle`, which take a
 prediction tensor you already have. To run the full `score("clip.mp4")`
 pipeline you also need TRIBE v2 and its GPU stack.
@@ -14,7 +14,7 @@ TRIBE commit is installed from a requirements file.
 ## Requirements
 
 - A CUDA-capable GPU (TRIBE v2 weights are ~12 GB; plan for ≥16 GB VRAM).
-- `ffmpeg` and `uvx` (from [uv](https://github.com/astral-sh/uv)) on `PATH` —
+- `ffmpeg` and `uvx` (from [uv](https://github.com/astral-sh/uv)) on `PATH` -
   TRIBE's preprocessing shells out to them.
 - A Hugging Face account with access to the gated Llama 3.2-3B weights.
 
@@ -26,7 +26,7 @@ TRIBE commit is installed from a requirements file.
 pip install "cortex-score[gpu-deps]"
 
 # 2. TRIBE v2 itself + whisperx, pinned to the tested commit.
-#    requirements/tribev2-gpu.txt lives in this repo — clone it first, or
+#    requirements/tribev2-gpu.txt lives in this repo - clone it first, or
 #    use the raw URL:
 #      pip install -r https://raw.githubusercontent.com/madhavcodez/cortex-score/main/requirements/tribev2-gpu.txt
 pip install -r requirements/tribev2-gpu.txt

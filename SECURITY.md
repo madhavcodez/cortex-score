@@ -18,7 +18,7 @@ supply chain. Please preserve these properties in any CI/release change:
   cannot silently change the build. Dependabot (`.github/dependabot.yml`)
   proposes updates as reviewable PRs.
 - **OIDC trusted publishing.** Releases publish to PyPI via
-  `pypa/gh-action-pypi-publish` using OpenID Connect — there is **no stored
+  `pypa/gh-action-pypi-publish` using OpenID Connect - there is **no stored
   PyPI API token** in the repository or CI secrets. Do not introduce
   `twine upload` with a long-lived token.
 - **Build attestations.** The release workflow publishes with
@@ -32,7 +32,7 @@ supply chain. Please preserve these properties in any CI/release change:
 ## Runtime safety notes
 
 - `import cortex_score` and the CPU-only scoring path require only
-  `numpy + pydantic + platformdirs` — no network access, no code execution from
+  `numpy + pydantic + platformdirs` - no network access, no code execution from
   data. Bundled atlas `.npy` files are loaded with `allow_pickle=False`.
 - Bundled atlas data is SHA-256 fingerprinted in `data/manifest.json` and
   verified on load; a tampered wheel raises `AtlasMismatchError`.
