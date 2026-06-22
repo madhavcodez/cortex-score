@@ -12,8 +12,9 @@ a model trained on fMRI scans of people watching videos.
 > viewer. Treat them as a creative signal, not a clinical one.
 
 I built this to make a brain-encoding model usable from a few lines of Python.
-It's an early release (v0.1): the CPU-only postprocessing tier is stable, and the
-JSON output contract is locked behind `SCHEMA_VERSION = "1.0"`.
+It's an early release (v0.2): the CPU-only postprocessing tier is stable, and the
+JSON output contract is versioned with `SCHEMA_VERSION = "1.1"` (the JSON
+`schema_version` is independent of the package version).
 
 **Useful for:**
 
@@ -225,7 +226,7 @@ class MyRunner:
 ## Output
 
 Every score is a self-describing JSON object. The contract is locked behind
-`SCHEMA_VERSION = "1.0"`; any breaking change bumps it explicitly.
+`SCHEMA_VERSION = "1.1"`; any breaking change bumps it explicitly.
 
 | Field | What it gives you |
 |---|---|
@@ -238,7 +239,7 @@ Every score is a self-describing JSON object. The contract is locked behind
 
 ```jsonc
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "result_id":      "<sha256 of canonical body>",
   "created_at":     "2026-05-22T02:53:55Z",
   "input":          { "filename": "...", "absolute_path": null, "content_sha256": "..." },
@@ -253,16 +254,38 @@ Every score is a self-describing JSON object. The contract is locked behind
     { "id": "faces",     "yeo_indices": [7, 15],    "mean_energy": 0.838, "peak_energy": 1.690 },
     { "id": "attention", "yeo_indices": [4,5,6,10], "mean_energy": 0.816, "peak_energy": 1.596 },
     { "id": "motion",    "yeo_indices": [2, 3],     "mean_energy": 0.747, "peak_energy": 2.082 }
-  ]
+  ],
+  "schaefer": null  // populated with 400 per-parcel metrics when include_schaefer_parcels=True
 }
 ```
+
+### Opt-in Schaefer-400 detail
+
+For a finer breakdown, pass `ScoreConfig(include_schaefer_parcels=True)`. The
+default 5-network output is unchanged; the result gains a `schaefer` object with
+per-parcel `mean_energy`, `peak_energy`, and `temporal_volatility` for all 400
+Schaefer-2018 parcels, each tagged with its parent Yeo-17 network. This is
+exploratory product detail, not canonical localization — the same caveats as the
+5-network rollup apply.
+
+### Caching
+
+`score()` and `score_from_predictions()` use a two-tier on-disk cache
+(`~/.cache/cortex-score`, override via `CORTEX_SCORE_CACHE_DIR`): a prediction
+cache keyed on the video bytes + runner identity (so a repeat `score()` skips the
+TRIBE forward pass, even across a library upgrade) and a score cache keyed on the
+full scoring inputs. Disable per call with `use_cache=False` / `--no-cache`, or
+force a recompute with `refresh=True` / `--refresh`.
 
 ## Network palette
 
 The five-network grouping is **product design, not canonical neuroscience** — its
 provenance is recorded as `network_group_source: "cortexia-network-groups-v1"` in
 every result and SHA-fingerprinted in `data/manifest.json`. The hex values are
-embedded in `network_groups.json` and exposed via `NetworkScore.color`.
+embedded in `network_groups.json` and exposed via `NetworkScore.color`. See
+[`docs/interpretation.md`](docs/interpretation.md) for what each group is and
+is **not** — `faces` and `language` are exploratory proxies, not face- or
+language-localizers.
 
 | Network | Hex | Yeo parcels |
 |---|---|---|

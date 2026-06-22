@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in cortex-score behaves incorrectly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a scoring discrepancy, please remember that
+        scores are model **predictions**, within-clip normalized, for an average
+        subject — see docs/interpretation.md before filing "wrong numbers".
+  - type: input
+    id: version
+    attributes:
+      label: cortex-score version
+      description: "`python -c \"import cortex_score; print(cortex_score.__version__)\"`"
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Which path?
+      options:
+        - CPU-only (score_from_predictions / score_from_prediction_bundle)
+        - Full pipeline (score / TRIBE v2 + GPU)
+        - CLI
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Code + the smallest input that triggers it.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python version, numpy/pydantic versions, torch/tribev2 if relevant.
+    validations:
+      required: false

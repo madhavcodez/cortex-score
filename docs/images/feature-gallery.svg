@@ -141,7 +141,7 @@
         <tspan x="28" y="74" fill="#FFB627">  "34f52344e5ba…"</tspan>
         <tspan x="28" y="92" fill="#9CA3AF">"schema_version"</tspan>
         <tspan fill="#6B7280">: </tspan>
-        <tspan fill="#9BC53D">"1.0"</tspan>
+        <tspan fill="#9BC53D">"1.1"</tspan>
         <tspan x="28" y="110" fill="#9CA3AF">"runner"</tspan>
         <tspan fill="#6B7280">:</tspan>
         <tspan x="28" y="126" fill="#5BC0EB">  TribeV2Runner</tspan>
@@ -155,7 +155,7 @@
     <!-- Bottom badge -->
     <g transform="translate(24, 330)">
       <rect width="240" height="22" rx="11" fill="#0A2A1A" stroke="#1A4F2E"/>
-      <text x="120" y="15" font-family="'JetBrains Mono', monospace" font-size="10" fill="#34D399" text-anchor="middle">SHA-256 result_id · schema 1.0</text>
+      <text x="120" y="15" font-family="'JetBrains Mono', monospace" font-size="10" fill="#34D399" text-anchor="middle">SHA-256 result_id · schema 1.1</text>
     </g>
   </g>
 

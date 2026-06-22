@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "cortex-score"
 message: "If you use this software, please cite both this package and the underlying TRIBE v2 brain-encoding model."
 type: software
-version: "0.1.0"
-date-released: "2026-06-10"
+version: "0.2.0"
+date-released: "2026-06-21"
 license: MIT
 authors:
   - given-names: Madhav

@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement to cortex-score
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: The use case, not just the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: |
+        If it touches the JSON output, note that it likely needs a
+        SCHEMA_VERSION bump + fixture regeneration. If it's a new encoder,
+        it should implement the PredictionRunner protocol.
+    validations:
+      required: false
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This keeps the base install torch-free (heavy deps stay in runners)
+        - label: This does not add scientific overclaiming beyond what the model supports
