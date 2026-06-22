@@ -198,6 +198,13 @@ class CacheStore:
         inputs: dict[str, Any],
         path: Path,
     ) -> None:
+        # Read-modify-write: NOT concurrency-safe across processes. The
+        # manifest is a "why did this hit/miss?" debugging aid and powers
+        # `cache info`; it is NOT consulted for cache correctness (lookups
+        # read the per-key {key}.json / .npz files directly, which ARE
+        # written atomically). Two processes scoring different inputs at the
+        # same instant may drop one manifest entry — accept manifest-count
+        # drift under concurrency, or score from a single process.
         manifest = self._read_manifest()
         bucket_dict = manifest.setdefault(bucket, {})
         bucket_dict[key] = {

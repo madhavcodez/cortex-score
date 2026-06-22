@@ -25,7 +25,7 @@ import platform
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 import numpy as np
 import numpy.typing as npt
@@ -159,6 +159,17 @@ class PredictionBundle:
     segments: tuple[SegmentMeta, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
+        # ``mesh: Mesh`` is a type-only hint; enforce it at runtime so a
+        # custom runner can't slip an unsupported mesh past validation and
+        # write a ScoreResult claiming an atlas it wasn't scored against.
+        # get_args(Mesh) keeps this in lockstep with the Literal.
+        supported_meshes = get_args(Mesh)
+        if self.mesh not in supported_meshes:
+            msg = (
+                f"PredictionBundle.mesh={self.mesh!r} is not supported; "
+                f"supported meshes: {supported_meshes}"
+            )
+            raise ValueError(msg)
         if self.vertex_predictions.ndim != 2:
             msg = (
                 "PredictionBundle.vertex_predictions must be 2D (T, V); got "

@@ -88,6 +88,19 @@ def test_prediction_bundle_n_vertices_must_match() -> None:
         )
 
 
+def test_prediction_bundle_rejects_unsupported_mesh() -> None:
+    with pytest.raises(ValueError, match="not supported"):
+        PredictionBundle(
+            vertex_predictions=np.zeros((2, 10), dtype=np.float32),
+            mesh="fsaverage6",  # type: ignore[arg-type]
+            n_vertices=10,
+            tr_seconds=1.0,
+            hrf_lag_seconds=5.0,
+            model_id="facebook/tribev2",
+            model_revision="x",
+        )
+
+
 def test_prediction_bundle_requires_model_revision() -> None:
     with pytest.raises(ValueError, match="model_revision"):
         PredictionBundle(

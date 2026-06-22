@@ -59,6 +59,10 @@ def prediction_inputs_from_runner(
         input_content_sha256=input_content_sha256,
         preprocessing_config_sha256=hash_canonical_config(
             {
+                # Include mesh for symmetry with prediction_inputs_from_bundle:
+                # a future non-fsaverage5 runner must not collide with an
+                # fsaverage5 prediction cached under the same video + model.
+                "mesh": getattr(runner, "mesh", "fsaverage5"),
                 "tr_seconds": getattr(runner, "tr_seconds", None),
                 "hrf_lag_seconds": getattr(runner, "hrf_lag_seconds", None),
             }
