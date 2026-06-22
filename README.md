@@ -40,10 +40,13 @@ flowchart LR
   V[video.mp4] --> PP[preprocess] --> TR[TRIBE v2 · GPU] --> VP[vertex preds<br/>T × 20484] --> AG[aggregate to Yeo-17] --> RU[5-network rollup] --> SR[ScoreResult JSON]
 ```
 
-The vertex predictions are aggregated onto the Schaefer-400 / Yeo-17 atlas,
-z-scored within the video, and rolled up into the five dashboard networks. Every
-result carries its own provenance — model revision, atlas SHAs, normalization
-scope, and license restrictions.
+The vertex predictions are aggregated to the **Yeo-17** parcellation, z-scored
+within the video, and rolled up into the five dashboard networks. (Schaefer-400
+is bundled and SHA-fingerprinted for provenance and powers the opt-in per-parcel
+detail — `ScoreConfig(include_schaefer_parcels=True)` — but is not an aggregation
+target for the default 5-network output.) Every result carries its own
+provenance — model revision, atlas SHAs, normalization scope, and license
+restrictions.
 
 ### Architecture
 
@@ -128,9 +131,13 @@ sequenceDiagram
 pip install cortex-score                       # base · CPU postprocessing tier
 pip install "cortex-score[cli]"                # + typer CLI
 pip install "cortex-score[gpu-deps]"           # + TRIBE-compatible GPU matrix
-pip install -r requirements/tribev2-gpu.txt    # + TRIBE v2 (pinned commit)
+pip install -r requirements/tribev2-gpu.txt    # + TRIBE v2 + whisperx (pinned commit)
 huggingface-cli login                          # gated LLaMA 3.2-3B
 ```
+
+> `requirements/tribev2-gpu.txt` ships in this repository, not on PyPI (PyPI
+> rejects Git-URL deps). From a `pip install`-only environment, point at the
+> raw file: `pip install -r https://raw.githubusercontent.com/madhavcodez/cortex-score/main/requirements/tribev2-gpu.txt`.
 
 ### Full pipeline
 

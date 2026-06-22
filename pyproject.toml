@@ -60,15 +60,11 @@ gpu-deps = [
   # installed separately from requirements/tribev2-gpu.txt.
   "torch>=2.5.1,<2.7",
   "torchvision>=0.20,<0.22",
+  "torchaudio>=2.5.1,<2.7",  # TRIBE's audio (W2V-BERT) forward pass needs it
   "transformers>=4.45",
   "huggingface-hub>=0.24",
   "moviepy>=2.2.1",
   "uv>=0.5",  # tribev2.eventstransforms shells out to `uvx whisperx`
-]
-viz = [
-  # MZ3 scalar overlay export is pure struct/zlib; no extra runtime dep
-  # required. nibabel is added only when callers also want NIfTI export.
-  "nibabel>=5.2",
 ]
 dev = [
   "pytest>=8",

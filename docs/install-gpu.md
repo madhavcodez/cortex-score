@@ -22,9 +22,13 @@ TRIBE commit is installed from a requirements file.
 
 ```bash
 # 1. Base package + the TRIBE-compatible GPU dependency matrix
+#    (torch / torchvision / torchaudio / transformers / moviepy / uv)
 pip install "cortex-score[gpu-deps]"
 
-# 2. TRIBE v2 itself, pinned to the tested commit
+# 2. TRIBE v2 itself + whisperx, pinned to the tested commit.
+#    requirements/tribev2-gpu.txt lives in this repo — clone it first, or
+#    use the raw URL:
+#      pip install -r https://raw.githubusercontent.com/madhavcodez/cortex-score/main/requirements/tribev2-gpu.txt
 pip install -r requirements/tribev2-gpu.txt
 
 # 3. External tools (example: Debian/Ubuntu)

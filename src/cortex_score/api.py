@@ -30,7 +30,7 @@ from cortex_score.atlas import (
     load_schaefer400,
     load_yeo17,
 )
-from cortex_score.exceptions import MissingOptionalDependencyError, UnsupportedMeshError
+from cortex_score.exceptions import UnsupportedMeshError
 from cortex_score.processing.aggregate import aggregate_to_rois
 from cortex_score.processing.networks import build_network_summary
 from cortex_score.processing.normalize import DEFAULT_EPS, zscore_within_atlas
@@ -385,20 +385,15 @@ def _load_default_runner() -> PredictionRunner:
     """Lazy import of the TRIBE v2 runner.
 
     Kept here (not at module top) so ``import cortex_score`` never pays
-    the torch import cost.
+    the torch import cost. Importing ``runners.tribev2`` itself is cheap
+    and torch-free — it only depends on numpy + cortex_score internals;
+    torch and tribev2 are imported lazily inside ``TribeV2Runner._load()``.
+    So the missing-optional-dependency error correctly surfaces from
+    ``predict_video()`` (covered by
+    ``test_score_without_runner_raises_missing_optional_dep``), not here.
     """
-    try:
-        from cortex_score.runners.tribev2 import TribeV2Runner
-    except MissingOptionalDependencyError:
-        raise
-    except ImportError as exc:
-        raise MissingOptionalDependencyError(
-            package="tribev2",
-            install_hint=(
-                "pip install 'cortex-score[gpu-deps]'\n"
-                "    pip install -r requirements/tribev2-gpu.txt"
-            ),
-        ) from exc
+    from cortex_score.runners.tribev2 import TribeV2Runner
+
     return TribeV2Runner()
 
 

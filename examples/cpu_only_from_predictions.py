@@ -31,7 +31,9 @@ def main() -> int:
         tr_seconds=1.0,
         hrf_lag_seconds=5.0,
         model_id="facebook/tribev2",
-        model_revision="34f52344",   # bump when you re-run TRIBE
+        # Full 40-char commit SHA for faithful provenance (a truncated
+        # revision is ambiguous in an audit trail). Bump when you re-run TRIBE.
+        model_revision="34f52344e5ba96660fac877393e1954e399d3ef3",
         source="npy",
     )
 

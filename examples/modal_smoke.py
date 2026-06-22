@@ -7,7 +7,7 @@ secrets, and 12 GB TRIBE weights cached):
   Volume   clipcortex-scratch    /scratch     (work dir)
   Secret   hf-token                           (LLaMA 3.2-3B gate access)
   Secret   r2-credentials                     (Cortexia R2 bucket access)
-  GPU      A100-40GB              ~$2.26/hr   (~3 min per clip = ~$0.15)
+  GPU      A100-40GB              ~$2.26/hr   (~3 min per clip ≈ $0.11)
 
 What this script does:
 
@@ -113,6 +113,11 @@ def _build_image_with_local_wheel() -> modal.Image:
             "transformers>=4.45",
             "huggingface-hub>=0.24",
             "moviepy>=2.2.1",
+            # whisperx is a TRIBE runtime dep (its eventstransforms shells
+            # `uvx whisperx`); it is pinned alongside TRIBE in
+            # requirements/tribev2-gpu.txt. boto3 (R2 fetch) and tqdm
+            # (progress bars) are smoke-script infrastructure only — they are
+            # deliberately NOT part of the package's [gpu-deps] extra.
             "whisperx>=3.1.1",
             "boto3>=1.35",
             "tqdm>=4.66",
