@@ -302,9 +302,9 @@ language-localizers.
 - **hatchling + hatch-vcs** — git-tag-driven versioning
 - **typer** — optional `[cli]` extra; degrades gracefully if not installed
 - **platformdirs** — XDG / `%LOCALAPPDATA%` cache dirs, override via `CORTEX_SCORE_CACHE_DIR`
-- **Bundled atlas** — Schaefer 2018 + Yeo 2011 on fsaverage5, SHA-256 fingerprinted (~337 KB)
+- **Bundled atlas** — Schaefer 2018 + Yeo 2011 on fsaverage5, SHA-256 fingerprinted (~349 KB uncompressed; ships in a ~95 KB wheel)
 - **Encoder** — TRIBE v2 @ `34f52344` (Llama 3.2-3B + V-JEPA2 + W2V-BERT), pinned to commit
-- **Tests** — `pytest` + `hypothesis`, 135 tests at ~90% coverage, `ruff` + `mypy --strict` clean
+- **Tests** — `pytest` + `hypothesis`, 185 tests at ~93% coverage, `ruff` + `mypy --strict` clean
 
 ## Licenses
 
